@@ -112,7 +112,7 @@ class FreeGameCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text(when, style: text.bodySmall),
+                Text(when, style: text.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                 StaleNotice(source: source, now: now),
               ],
             ),

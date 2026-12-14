@@ -28,15 +28,18 @@ class HomePage extends StatelessWidget {
           if (activeFree.isEmpty)
             const EmptyMessage(icon: Icons.redeem_outlined, message: 'Şu an aktif ücretsiz kampanya yok.')
           else
-            SizedBox(
-              height: 300,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                children: [
-                  for (final game in activeFree)
-                    FreeGameCard(game: game, source: feed.source(game.store), now: now, width: 260),
-                ],
+            // Kart yüksekliği içeriğe göre belirlenir; sabit yükseklik dar ekranlarda taşar.
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final game in activeFree)
+                      FreeGameCard(game: game, source: feed.source(game.store), now: now, width: 260),
+                  ],
+                ),
               ),
             ),
           SectionTitle(
