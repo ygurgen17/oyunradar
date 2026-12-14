@@ -32,7 +32,7 @@ def params(page: int) -> dict[str, str | int]:
         "productType": "in:game,pack",
         "countryCode": "TR",
         "currencyCode": EXPECTED_CURRENCY,
-        "locale": "tr-TR",
+        "locale": "en-US",  # GOG katalog API tr-TR kabul etmiyor; fiyat/para birimi ülkeden gelir
     }
 
 
