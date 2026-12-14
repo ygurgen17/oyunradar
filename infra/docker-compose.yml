@@ -1,0 +1,42 @@
+# Yerel geliştirme altyapısı: PostgreSQL 16 ve Redis 7.
+# Kullanım (depo kökünden):  docker compose -f infra/docker-compose.yml up -d
+# API ve collector servisleri ilgili fazlarda bu dosyaya eklenecek.
+
+name: oyunradar
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: oyunradar
+      POSTGRES_USER: oyunradar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oyunradar_local}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oyunradar -d oyunradar"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
+  redis_data:

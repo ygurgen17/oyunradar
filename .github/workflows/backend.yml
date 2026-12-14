@@ -1,0 +1,60 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: oyunradar_test
+          POSTGRES_USER: oyunradar
+          POSTGRES_PASSWORD: oyunradar_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oyunradar -d oyunradar_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      OYUNRADAR_TEST_DATABASE_URL: postgresql+asyncpg://oyunradar:oyunradar_ci@localhost:5432/oyunradar_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Bağımlılıklar
+        run: uv sync --locked
+
+      - name: Ruff lint
+        run: uv run ruff check .
+
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+      - name: Mypy
+        run: uv run mypy
+
+      - name: Testler (birim + entegrasyon)
+        run: uv run pytest -v
