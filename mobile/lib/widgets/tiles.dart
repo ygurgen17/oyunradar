@@ -96,10 +96,12 @@ class FreeGameCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(game.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.titleSmall),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     StoreBadge(game.store),
-                    const SizedBox(width: 6),
                     Text(
                       upcoming ? 'Yakında ücretsiz' : 'Şu an ücretsiz',
                       style: text.labelMedium?.copyWith(
