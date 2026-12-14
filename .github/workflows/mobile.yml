@@ -1,0 +1,64 @@
+name: mobile
+
+# Flutter uygulamasını test eder, APK derler ve "demo" sürümüne yükler.
+# İndirme: https://github.com/<repo>/releases/download/demo/oyunradar-demo.apk
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Platform dosyaları (android)
+        run: |
+          flutter create --platforms=android --org com.oyunradar --project-name oyunradar .
+          python3 tool/patch_android.py
+
+      - name: Bağımlılıklar
+        run: flutter pub get
+
+      - name: Analiz
+        run: flutter analyze
+
+      - name: Testler
+        run: flutter test
+
+      - name: APK
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: Release'e yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk oyunradar-demo.apk
+          gh release delete demo --yes --cleanup-tag || true
+          gh release create demo oyunradar-demo.apk \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "OyunRadar demo (derleme ${{ github.run_number }})" \
+            --notes "Demo sürüm. Veriler saatlik güncellenen gerçek mağaza verisidir (Steam, Epic Games, GOG; TCMB kuru). Hata ayıklama anahtarıyla imzalanmıştır; Play Store dışı kurulum içindir. Commit: ${{ github.sha }}"
