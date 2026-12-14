@@ -49,6 +49,15 @@ jobs:
             --raw-dir "$RUNNER_TEMP/raw"
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
 
+      - name: Ham yanıt özeti
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/raw/*; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f") ($(wc -c < "$f") bayt)"
+            head -c 600 "$f"; echo
+          done
+
       - name: Ham yanıtları sakla
         if: always()
         uses: actions/upload-artifact@v4
@@ -59,8 +68,10 @@ jobs:
           if-no-files-found: ignore
 
       - name: data dalına yayınla
-        if: hashFiles(format('{0}/site/feed/v1.json', runner.temp)) != ''
         run: |
+          if [ ! -f "$RUNNER_TEMP/site/feed/v1.json" ]; then
+            echo "::error::Feed dosyası üretilmedi"; exit 1
+          fi
           cd "$RUNNER_TEMP/site"
           git init -q -b data
           git config user.name "oyunradar-feed"
