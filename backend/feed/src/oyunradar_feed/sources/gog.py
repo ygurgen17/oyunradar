@@ -18,16 +18,17 @@ from oyunradar_feed.sources._util import (
 )
 
 URL = "https://catalog.gog.com/v1/catalog"
-PAGES = 3
 PAGE_SIZE = 48
 EXPECTED_CURRENCY = "TRY"
+# (sıralama, sayfa sayısı): en yüksek indirimler + şu an popüler olan indirimli oyunlar.
+QUERIES: tuple[tuple[str, int], ...] = (("desc:discount", 2), ("desc:trending", 3))
 
 
-def params(page: int) -> dict[str, str | int]:
+def params(page: int, order: str = "desc:discount") -> dict[str, str | int]:
     return {
         "limit": PAGE_SIZE,
         "page": page,
-        "order": "desc:discount",
+        "order": order,
         "discounted": "eq:true",
         "productType": "in:game,pack",
         "countryCode": "TR",
@@ -108,7 +109,8 @@ def parse_page(payload: Any, result: SourceResult) -> int:
 
 def fetch(client: httpx.Client) -> SourceResult:
     result = SourceResult(store=StoreCode.GOG)
-    for page in range(1, PAGES + 1):
-        if parse_page(get_json(client, URL, params(page)), result) < PAGE_SIZE:
-            break
+    for order, pages in QUERIES:
+        for page in range(1, pages + 1):
+            if parse_page(get_json(client, URL, params(page, order)), result) < PAGE_SIZE:
+                break
     return result

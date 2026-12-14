@@ -61,6 +61,14 @@ class TestSteam:
     def test_invalid_or_non_deal_items_skipped(self, item: dict[str, object]) -> None:
         assert steam.parse({"specials": {"items": [item]}}).deals == []
 
+    def test_items_from_all_sections_are_scanned(self) -> None:
+        payload = {
+            "specials": {"items": [steam_item()]},
+            "top_sellers": {"items": [steam_item(id=11), steam_item(id=12, original_price=499)]},
+            "status": 1,
+        }
+        assert [d.external_id for d in steam.parse(payload).deals] == ["10", "11"]
+
     def test_duplicates_removed(self) -> None:
         result = steam.parse({"specials": {"items": [steam_item(), steam_item()]}})
         assert len(result.deals) == 1
@@ -135,6 +143,12 @@ class TestEpic:
     def test_missing_slug_links_to_free_games_page(self) -> None:
         element = epic_element(
             {"promotionalOffers": promo(0)}, offerMappings=[], catalogNs={"mappings": []}
+        )
+        assert epic.parse(epic_payload(element)).free_games[0].url == epic.FREE_GAMES_PAGE
+
+    def test_invalid_slug_links_to_free_games_page(self) -> None:
+        element = epic_element(
+            {"promotionalOffers": promo(0)}, offerMappings=[{"pageSlug": "[]"}], productSlug="[]"
         )
         assert epic.parse(epic_payload(element)).free_games[0].url == epic.FREE_GAMES_PAGE
 

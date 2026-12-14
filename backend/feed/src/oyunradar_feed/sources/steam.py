@@ -1,4 +1,7 @@
-"""Steam: öne çıkan indirimler (``featuredcategories``), Türkiye bölgesi.
+"""Steam: öne çıkan listeler (``featuredcategories``), Türkiye bölgesi.
+
+Yanıttaki tüm listeler (indirimler, çok satanlar, yeni çıkanlar…) taranır;
+yalnızca indirimde olan veya geçici olarak ücretsiz olan ürünler alınır.
 
 Steam Türkiye fiyatlarını Kasım 2023'ten beri USD olarak verir (MENA-USD bölgesi).
 Tutarlar cent cinsinden tam sayıdır.
@@ -29,7 +32,12 @@ def _cents(value: Any) -> Decimal | None:
 
 def parse(payload: Any) -> SourceResult:
     root = as_dict(payload, "steam")
-    items = as_list(as_dict(root.get("specials"), "steam.specials").get("items"), "steam.items")
+    # "specials" her zaman bulunmalı; yoksa yanıt yapısı değişmiştir.
+    as_list(as_dict(root.get("specials"), "steam.specials").get("items"), "steam.items")
+    items: list[Any] = []
+    for section in root.values():
+        if isinstance(section, dict) and isinstance(section.get("items"), list):
+            items.extend(section["items"])
     result = SourceResult(store=StoreCode.STEAM)
     seen: set[str] = set()
 

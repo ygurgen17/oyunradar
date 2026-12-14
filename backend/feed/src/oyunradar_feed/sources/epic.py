@@ -6,6 +6,7 @@ bir kaynak bulunmadığından demo yalnızca ücretsiz kampanyaları gösterir.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any
 
@@ -25,6 +26,8 @@ URL = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions"
 PARAMS = {"locale": "tr", "country": "TR", "allowCountries": "TR"}
 STORE_BASE = "https://store.epicgames.com/tr"
 FREE_GAMES_PAGE = f"{STORE_BASE}/free-games"
+# Gizli ("Mystery") oyunlarda pageSlug "[]" gibi geçersiz değerler gelebiliyor.
+_VALID_SLUG = re.compile(r"^[a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)*$")
 IMAGE_PREFERENCE = ("OfferImageWide", "DieselStoreFrontWide", "Thumbnail", "OfferImageTall")
 
 
@@ -36,11 +39,13 @@ def _slug(element: dict[str, Any]) -> str | None:
             for mapping in mappings:
                 if isinstance(mapping, dict):
                     slug = non_empty_str(mapping.get("pageSlug"))
-                    if slug:
+                    if slug and _VALID_SLUG.match(slug):
                         return slug
     slug = non_empty_str(element.get("productSlug"))
     if slug:
-        return slug.removesuffix("/home")
+        slug = slug.removesuffix("/home")
+        if _VALID_SLUG.match(slug):
+            return slug
     return None
 
 
