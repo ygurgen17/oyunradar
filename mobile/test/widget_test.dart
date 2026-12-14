@@ -34,7 +34,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Test Ücretsiz Oyun'), findsWidgets);
-    await tester.scrollUntilVisible(find.text('Test GOG Oyunu').first, 300);
+    await tester.scrollUntilVisible(
+      find.text('Test GOG Oyunu').first,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Test GOG Oyunu'), findsWidgets);
     expect(find.text('Süresi Geçmiş'), findsNothing);
     expect(find.textContaining('GOG: veri yok'), findsOneWidget);
@@ -57,7 +61,10 @@ void main() {
 
     await tester.tap(find.text('İndirimler').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Epic Games'));
+    final epicChip = find.widgetWithText(ChoiceChip, 'Epic Games');
+    await tester.ensureVisible(epicChip);
+    await tester.pumpAndSettle();
+    await tester.tap(epicChip);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Epic Games fiyat verisi bulunamadı'), findsOneWidget);
