@@ -1,10 +1,11 @@
 [project]
 name = "oyunradar-backend"
 version = "0.1.0"
-description = "OyunRadar backend çalışma alanı (core, migrasyonlar; sonraki fazlarda api ve collectors)"
+description = "OyunRadar backend çalışma alanı (core, feed, migrasyonlar; sonraki fazlarda api ve collectors)"
 requires-python = ">=3.12"
 dependencies = [
   "oyunradar-core",
+  "oyunradar-feed",
   "alembic>=1.14",
 ]
 
@@ -21,10 +22,11 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["core"]
+members = ["core", "feed"]
 
 [tool.uv.sources]
 oyunradar-core = { workspace = true }
+oyunradar-feed = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -35,7 +37,7 @@ select = ["E", "F", "W", "I", "B", "UP", "N", "S", "SIM", "RUF", "DTZ", "ASYNC"]
 ignore = ["RUF001", "RUF002", "RUF003"]  # Türkçe karakterler bilinçli kullanılıyor
 
 [tool.ruff.lint.isort]
-known-first-party = ["oyunradar_core"]
+known-first-party = ["oyunradar_core", "oyunradar_feed"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "E501"]  # testlerde uzun SQL metinleri
@@ -45,11 +47,11 @@ known-first-party = ["oyunradar_core"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-packages = ["oyunradar_core"]
-mypy_path = "core/src"
+packages = ["oyunradar_core", "oyunradar_feed"]
+mypy_path = "core/src:feed/src"
 
 [tool.pytest.ini_options]
-testpaths = ["core/tests"]
+testpaths = ["core/tests", "feed/tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
