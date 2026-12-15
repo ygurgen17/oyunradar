@@ -79,8 +79,10 @@ def parse_page(payload: Any, result: SourceResult) -> int:
         # GOG puanı 0–50 arası (5 yıldız × 10); yüzdeye çevrilir.
         reviews_rating = product.get("reviewsRating")
         if isinstance(reviews_rating, int) and 0 < reviews_rating <= 50:
+            count = product.get("reviewsCount")
             result.ratings[f"gog:{external_id}"] = Rating(
-                score_percent=reviews_rating * 2, review_count=None
+                score_percent=reviews_rating * 2,
+                review_count=count if isinstance(count, int) and count > 0 else None,
             )
 
         if final == 0 and base > 0:

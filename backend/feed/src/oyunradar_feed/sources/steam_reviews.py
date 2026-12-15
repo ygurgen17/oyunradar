@@ -22,7 +22,7 @@ from oyunradar_feed.sources._util import as_dict
 URL = "https://store.steampowered.com/appreviews/{app_id}"
 REVIEWS_PER_GAME = 3
 MAX_TEXT_LENGTH = 500
-REQUEST_INTERVAL_SECONDS = 0.4
+REQUEST_INTERVAL_SECONDS = 1.0
 
 _BBCODE = re.compile(r"\[/?[a-zA-Z0-9*]+(?:=[^\]]*)?\]")
 _WHITESPACE = re.compile(r"\s+")
@@ -98,7 +98,6 @@ def _query(client: httpx.Client, app_id: str, language: str, count: int) -> Any:
             "num_per_page": count,
             "filter": "all",
             "purchase_type": "all",
-            "review_type": "all",
         },
     )
 
@@ -113,7 +112,7 @@ def fetch(
     for app_id in dict.fromkeys(app_ids):
         key = f"steam:{app_id}"
         try:
-            rating = parse_summary(_query(client, app_id, "all", 0))
+            rating = parse_summary(_query(client, app_id, "all", 1))
             if rating is not None:
                 ratings[key] = rating
             found = parse_reviews(_query(client, app_id, "turkish", REVIEWS_PER_GAME))
