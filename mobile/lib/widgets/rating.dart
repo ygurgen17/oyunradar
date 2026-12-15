@@ -139,10 +139,10 @@ class _ScoreRow extends StatelessWidget {
 }
 
 class _Stars extends StatelessWidget {
-  const _Stars({required this.value, this.size = 14});
+  const _Stars({required this.value});
 
+  static const double size = 14;
   final double value;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
