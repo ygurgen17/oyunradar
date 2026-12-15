@@ -216,3 +216,66 @@ class TestTcmb:
     def test_entity_declarations_rejected(self) -> None:
         with pytest.raises(ParseError):
             tcmb.parse('<!DOCTYPE x [<!ENTITY a "b">]><x/>')
+
+
+class TestSteamReviews:
+    def test_summary(self) -> None:
+        from oyunradar_feed.sources import steam_reviews
+
+        payload = {
+            "success": 1,
+            "query_summary": {
+                "total_positive": 870,
+                "total_reviews": 1000,
+                "review_score_desc": "Very Positive",
+            },
+        }
+        rating = steam_reviews.parse_summary(payload)
+        assert rating is not None
+        assert (rating.score_percent, rating.review_count, rating.label) == (
+            87,
+            1000,
+            "Very Positive",
+        )
+        assert (
+            steam_reviews.parse_summary(
+                {"success": 1, "query_summary": {"total_positive": 0, "total_reviews": 0}}
+            )
+            is None
+        )
+
+    def test_reviews_are_cleaned_and_anonymous(self) -> None:
+        from oyunradar_feed.sources import steam_reviews
+
+        payload = {
+            "success": 1,
+            "reviews": [
+                {
+                    "review": "[b]Çok[/b]   iyi\n[url=https://x]link[/url]",
+                    "voted_up": True,
+                    "language": "turkish",
+                    "timestamp_created": 1798000000,
+                    "votes_up": 4,
+                    "author": {"steamid": "123", "playtime_at_review": 150},
+                },
+                {"review": " ", "voted_up": False},
+            ],
+        }
+        reviews = steam_reviews.parse_reviews(payload)
+        assert len(reviews) == 1
+        assert reviews[0].text == "Çok iyi link"
+        assert reviews[0].playtime_hours == 2
+        assert not hasattr(reviews[0], "author")
+
+    def test_long_text_truncated(self) -> None:
+        from oyunradar_feed.sources import steam_reviews
+
+        assert len(steam_reviews.clean_text("a" * 900)) == steam_reviews.MAX_TEXT_LENGTH
+
+
+class TestGogRating:
+    def test_reviews_rating_converted_to_percent(self) -> None:
+        product = gog_product("10.00", "100.00") | {"reviewsRating": 43}
+        result = gog.SourceResult(store=gog.StoreCode.GOG)
+        gog.parse_page({"products": [product]}, result)
+        assert result.ratings["gog:123"].score_percent == 86

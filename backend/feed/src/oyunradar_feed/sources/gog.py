@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 
 from oyunradar_feed.http import get_json
-from oyunradar_feed.models import Deal, FreeGame, FreeStatus, SourceResult, StoreCode
+from oyunradar_feed.models import Deal, FreeGame, FreeStatus, Rating, SourceResult, StoreCode
 from oyunradar_feed.sources._util import (
     ParseError,
     as_dict,
@@ -76,6 +76,12 @@ def parse_page(payload: Any, result: SourceResult) -> int:
         if url is None:
             continue
         image = https_url(product.get("coverHorizontal")) or https_url(product.get("coverVertical"))
+        # GOG puanı 0–50 arası (5 yıldız × 10); yüzdeye çevrilir.
+        reviews_rating = product.get("reviewsRating")
+        if isinstance(reviews_rating, int) and 0 < reviews_rating <= 50:
+            result.ratings[f"gog:{external_id}"] = Rating(
+                score_percent=reviews_rating * 2, review_count=None
+            )
 
         if final == 0 and base > 0:
             result.free_games.append(

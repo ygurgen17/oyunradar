@@ -62,6 +62,27 @@ class FreeGame:
         return f"{self.store.value}:{self.external_id}"
 
 
+@dataclass(frozen=True, slots=True)
+class Rating:
+    """Kullanıcı puanı: olumlu oy yüzdesi (0–100)."""
+
+    score_percent: int
+    review_count: int | None
+    label: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Review:
+    """Mağaza kullanıcı yorumu. Yazar bilgisi saklanmaz."""
+
+    recommended: bool
+    text: str
+    language: str
+    posted_at: datetime | None
+    playtime_hours: int | None
+    helpful_votes: int
+
+
 @dataclass(slots=True)
 class SourceResult:
     """Bir mağazadan tek seferde alınan veri."""
@@ -69,6 +90,7 @@ class SourceResult:
     store: StoreCode
     deals: list[Deal] = field(default_factory=list)
     free_games: list[FreeGame] = field(default_factory=list)
+    ratings: dict[str, Rating] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

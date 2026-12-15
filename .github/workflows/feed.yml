@@ -55,8 +55,11 @@ jobs:
           for f in "$RUNNER_TEMP"/raw/*; do
             [ -f "$f" ] || continue
             echo "== $(basename "$f") ($(wc -c < "$f") bayt)"
-            head -c 600 "$f"; echo
+            head -c 300 "$f"; echo
           done
+          # GOG ürün alanları (şema değişikliklerini fark etmek için)
+          f=$(ls "$RUNNER_TEMP"/raw/*catalog.gog.com_200.txt 2>/dev/null | head -1)
+          [ -n "$f" ] && python3 -c "import json,sys; p=json.load(open(sys.argv[1]))['products'][0]; print('gog alanları:', sorted(p))" "$f" || true
 
       - name: Ham yanıtları sakla
         if: always()

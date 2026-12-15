@@ -6,7 +6,9 @@ Feed şeması (``schema_version`` 1) — tüm tutarlar ondalık metin olarak yaz
 - ``fx``: kullanılan kur veya ``null`` (kur alınamadıysa USD fiyatların TL karşılığı verilmez)
 - ``sources``: mağaza başına ``status`` (ok / stale / failed), ``fetched_at``, ``error``
 - ``free_games``: ücretsiz kampanyalar
-- ``deals``: indirimler; ``price_try`` TRY fiyatlarda birebir, diğerlerinde kurla çevrilmiştir
+- ``deals``: indirimler; ``price_try``/``base_price_try`` TRY fiyatlarda birebir, diğerlerinde
+  kurla çevrilmiştir (``price_try_is_converted``)
+- ``ratings``: ``"<mağaza>:<id>"`` → kullanıcı puanı; ``reviews``: aynı anahtar → yorumlar
 
 Bir kaynak başarısız olursa önceki feed'deki verisi en fazla 7 gün boyunca, kendi
 ``fetched_at`` zamanıyla ve ``stale`` durumunda taşınır. Bayat veri asla yeni
@@ -21,8 +23,18 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from oyunradar_core.domain.money import quantize
-from oyunradar_feed.models import Deal, FreeGame, FreeStatus, FxRate, SourceResult, StoreCode
+from oyunradar_feed.models import (
+    Deal,
+    FreeGame,
+    FreeStatus,
+    FxRate,
+    Rating,
+    Review,
+    SourceResult,
+    StoreCode,
+)
 
+# Alan eklemek sürümü değiştirmez (eski uygulamalar yeni alanları yok sayar).
 SCHEMA_VERSION = 1
 REGION = "TR"
 CARRY_OVER_LIMIT = timedelta(days=7)
@@ -50,15 +62,15 @@ def _parse_iso(value: Any) -> datetime | None:
 
 
 def deal_to_dict(deal: Deal, fx: FxRate | None) -> dict[str, Any]:
+    price_try: str | None = None
+    base_price_try: str | None = None
+    converted = False
     if deal.currency == "TRY":
-        price_try: str | None = str(deal.final_price)
-        converted = False
+        price_try, base_price_try = str(deal.final_price), str(deal.base_price)
     elif fx is not None and deal.currency == fx.currency:
         price_try = str(quantize(deal.final_price * fx.try_rate))
+        base_price_try = str(quantize(deal.base_price * fx.try_rate))
         converted = True
-    else:
-        price_try = None
-        converted = False
     return {
         "id": deal.key,
         "store": deal.store.value,
@@ -71,6 +83,7 @@ def deal_to_dict(deal: Deal, fx: FxRate | None) -> dict[str, Any]:
         "discount_percent": deal.discount_percent,
         "bucket": deal.bucket,
         "price_try": price_try,
+        "base_price_try": base_price_try,
         "price_try_is_converted": converted,
         "ends_at": _iso(deal.ends_at),
     }
@@ -86,6 +99,25 @@ def free_game_to_dict(game: FreeGame) -> dict[str, Any]:
         "status": game.status.value,
         "starts_at": _iso(game.starts_at),
         "ends_at": _iso(game.ends_at),
+    }
+
+
+def rating_to_dict(rating: Rating) -> dict[str, Any]:
+    return {
+        "score_percent": rating.score_percent,
+        "review_count": rating.review_count,
+        "label": rating.label,
+    }
+
+
+def review_to_dict(review: Review) -> dict[str, Any]:
+    return {
+        "recommended": review.recommended,
+        "text": review.text,
+        "language": review.language,
+        "posted_at": _iso(review.posted_at),
+        "playtime_hours": review.playtime_hours,
+        "helpful_votes": review.helpful_votes,
     }
 
 
@@ -114,8 +146,11 @@ def build_feed(
     fx: FxRate | None,
     now: datetime,
     previous: Mapping[str, Any] | None = None,
+    reviews: Mapping[str, list[Review]] | None = None,
+    extra_ratings: Mapping[str, Rating] | None = None,
 ) -> dict[str, Any]:
     sources: list[dict[str, Any]] = []
+    ratings: dict[str, Rating] = dict(extra_ratings or {})
     deals: list[dict[str, Any]] = []
     free_games: list[dict[str, Any]] = []
 
@@ -132,6 +167,7 @@ def build_feed(
                 }
             )
             deals.extend(deal_to_dict(d, fx) for d in outcome.result.deals)
+            ratings.update(outcome.result.ratings)
             free_games.extend(free_game_to_dict(g) for g in outcome.result.free_games)
             continue
 
@@ -166,6 +202,7 @@ def build_feed(
 
     # Süresi geçmiş kampanyalar gösterilmez.
     free_games = [g for g in free_games if not _expired(g, now)]
+    listed = {item["id"] for item in [*deals, *free_games]}
     free_games.sort(key=_free_sort_key)
     deals.sort(key=lambda d: (-int(d["discount_percent"]), d["title"].casefold()))
 
@@ -186,7 +223,35 @@ def build_feed(
         "sources": sources,
         "free_games": free_games,
         "deals": deals,
+        "ratings": _merge_previous(
+            {k: rating_to_dict(v) for k, v in ratings.items() if k in listed},
+            previous,
+            "ratings",
+            listed,
+        ),
+        "reviews": _merge_previous(
+            {
+                k: [review_to_dict(r) for r in v]
+                for k, v in (reviews or {}).items()
+                if k in listed and v
+            },
+            previous,
+            "reviews",
+            listed,
+        ),
     }
+
+
+def _merge_previous(
+    current: dict[str, Any], previous: Mapping[str, Any] | None, key: str, listed: set[str]
+) -> dict[str, Any]:
+    """Bu çalışmada alınamayan puan/yorumları, listede kalan ürünler için önceki feed'den taşır."""
+    old = previous.get(key) if previous else None
+    if isinstance(old, dict):
+        for item_id, value in old.items():
+            if item_id in listed and item_id not in current:
+                current[item_id] = value
+    return dict(sorted(current.items()))
 
 
 def _expired(game: Mapping[str, Any], now: datetime) -> bool:
