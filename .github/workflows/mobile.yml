@@ -1,7 +1,7 @@
 name: mobile
 
-# Flutter uygulamasını test eder, APK derler ve "demo" sürümüne yükler.
-# İndirme: https://github.com/<repo>/releases/download/demo/oyunradar-demo.apk
+# Flutter uygulamasını test eder, APK derler ve açık veri deposunun "demo"
+# sürümüne yükler: https://github.com/ygurgen17/oyunradar-data/releases/download/demo/oyunradar-demo.apk
 on:
   push:
     branches: [main]
@@ -9,7 +9,10 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  DATA_REPO: ygurgen17/oyunradar-data
 
 concurrency:
   group: mobile-${{ github.ref }}
@@ -53,12 +56,12 @@ jobs:
 
       - name: Release'e yükle
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk oyunradar-demo.apk
-          gh release delete demo --yes --cleanup-tag || true
+          gh release delete demo --repo "$DATA_REPO" --yes --cleanup-tag || true
           gh release create demo oyunradar-demo.apk \
-            --target "${{ github.sha }}" \
+            --repo "$DATA_REPO" \
             --prerelease \
             --title "OyunRadar demo (derleme ${{ github.run_number }})" \
-            --notes "Demo sürüm. Veriler saatlik güncellenen gerçek mağaza verisidir (Steam, Epic Games, GOG; TCMB kuru). Hata ayıklama anahtarıyla imzalanmıştır; Play Store dışı kurulum içindir. Commit: ${{ github.sha }}"
+            --notes "Demo sürüm. Veriler saatlik güncellenen gerçek mağaza verisidir (Steam, Epic Games, GOG; TCMB kuru). Hata ayıklama anahtarıyla imzalanmıştır; Play Store dışı kurulum içindir."

@@ -2,6 +2,8 @@
 
 Steam, Epic Games ve GOG'daki ücretsiz oyunları, indirimleri ve fiyat değişimlerini Türkiye bölgesi için tek yerde toplayan mobil uygulama.
 
+Uygulama verisi ve APK: [oyunradar-data](https://github.com/ygurgen17/oyunradar-data) (açık). Bu depo gizli tutulabilir.
+
 Mimari ve faz planı: [OyunRadar – Sistem Mimarisi ve Geliştirme Planı](https://claude.ai/artifact/1f9Einp7LmnHSeFtFLNFZF)
 
 ## Durum

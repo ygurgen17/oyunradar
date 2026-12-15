@@ -9,7 +9,7 @@ import 'feed.dart';
 /// `flutter build apk --dart-define=FEED_URL=https://...`
 const String defaultFeedUrl = String.fromEnvironment(
   'FEED_URL',
-  defaultValue: 'https://raw.githubusercontent.com/ygurgen17/oyunradar/data/feed/v1.json',
+  defaultValue: 'https://raw.githubusercontent.com/ygurgen17/oyunradar-data/main/feed/v1.json',
 );
 
 class FeedLoadException implements Exception {

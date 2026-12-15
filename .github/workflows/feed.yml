@@ -1,7 +1,8 @@
 name: feed
 
-# Demo veri akışı: mağazalardan gerçek veriyi çeker ve `data` dalına
-# feed/v1.json olarak yazar. Mobil uygulama bu dosyayı okur.
+# Demo veri akışı: mağazalardan gerçek veriyi çeker ve açık veri deposuna
+# (DATA_REPO) feed/v1.json olarak yazar. Kod deposu gizli kalabilir; uygulama
+# yalnızca veri deposunu okur. DATA_REPO_TOKEN: veri deposuna yazma izinli token.
 on:
   schedule:
     - cron: "17 * * * *"
@@ -11,7 +12,10 @@ on:
     paths: ["backend/feed/**", ".github/workflows/feed.yml"]
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  DATA_REPO: ygurgen17/oyunradar-data
 
 concurrency:
   group: feed
@@ -34,9 +38,8 @@ jobs:
 
       - name: Önceki feed
         run: |
-          if git fetch --depth=1 origin data 2>/dev/null; then
-            git show FETCH_HEAD:feed/v1.json > "$RUNNER_TEMP/previous.json" || true
-          fi
+          curl -sf "https://raw.githubusercontent.com/$DATA_REPO/main/feed/v1.json" \
+            -o "$RUNNER_TEMP/previous.json" || true
 
       - name: Feed üret
         id: feed
@@ -70,19 +73,24 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
-      - name: data dalına yayınla
+      - name: Veri deposuna yayınla
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
         run: |
+          if [ -z "$DATA_REPO_TOKEN" ]; then
+            echo "::error::DATA_REPO_TOKEN secret'ı tanımlı değil"; exit 1
+          fi
           if [ ! -f "$RUNNER_TEMP/site/feed/v1.json" ]; then
             echo "::error::Feed dosyası üretilmedi"; exit 1
           fi
           cd "$RUNNER_TEMP/site"
-          git init -q -b data
+          git init -q -b main
           git config user.name "oyunradar-feed"
           git config user.email "oyunradar-feed@users.noreply.github.com"
           git add feed/v1.json
           git commit -q -m "feed: $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
-          echo "Yayınlandı: https://raw.githubusercontent.com/${{ github.repository }}/data/feed/v1.json"
+          git push -q --force "https://x-access-token:${DATA_REPO_TOKEN}@github.com/${DATA_REPO}.git" main
+          echo "Yayınlandı: https://raw.githubusercontent.com/${DATA_REPO}/main/feed/v1.json"
 
       - name: Sonuç
         run: |
