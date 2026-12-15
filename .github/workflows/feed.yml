@@ -80,6 +80,10 @@ jobs:
           if [ -z "$DATA_REPO_TOKEN" ]; then
             echo "::error::DATA_REPO_TOKEN secret'ı tanımlı değil"; exit 1
           fi
+          # Token türü ve veri deposuna yazma yetkisi (token değeri yazılmaz)
+          case "$DATA_REPO_TOKEN" in ghp_*) kind=klasik;; github_pat_*) kind=fine-grained;; *) kind=bilinmeyen;; esac
+          curl -s -D /tmp/h -o /tmp/r -H "Authorization: Bearer $DATA_REPO_TOKEN" "https://api.github.com/repos/$DATA_REPO"
+          echo "token türü: $kind, kapsam: $(grep -i '^x-oauth-scopes' /tmp/h | cut -d: -f2- | tr -d '\r'), yazma: $(python3 -c "import json;print(json.load(open('/tmp/r')).get('permissions',{}).get('push'))")"
           if [ ! -f "$RUNNER_TEMP/site/feed/v1.json" ]; then
             echo "::error::Feed dosyası üretilmedi"; exit 1
           fi
