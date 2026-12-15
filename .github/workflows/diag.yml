@@ -5,6 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for u in "https://store.steampowered.com/appreviews/730?json=1" "https://store.steampowered.com/appreviews/730/?json=1" "https://store.steampowered.com/appreviews/602520?json=1&l=english&cc=us" "https://store.steampowered.com/api/appdetails?appids=602520&cc=tr&filters=metacritic,recommendations,basic"; do
-            echo "$u -> $(curl -s -o /tmp/b -w '%{http_code} %{redirect_url}' "$u") $(head -c 200 /tmp/b)"
+          for u in "https://reviews.gog.com/v1/products/1207658924/reviews?language=in:tr-TR,en-US&limit=3&order=desc:votes" "https://reviews.gog.com/v1/products/1207658924/reviews?limit=3" "https://store.steampowered.com/api/appdetails?appids=292030&cc=tr&filters=metacritic,recommendations"; do
+            echo "$u -> $(curl -s -o /tmp/b -w '%{http_code} %{redirect_url}' "$u") $(head -c 700 /tmp/b)"
           done
