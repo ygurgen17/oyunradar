@@ -14,7 +14,7 @@ import httpx
 from oyunradar_feed.build import build_feed, run_source
 from oyunradar_feed.http import create_client
 from oyunradar_feed.models import FxRate, StoreCode
-from oyunradar_feed.sources import epic, gog, steam, steam_reviews, tcmb
+from oyunradar_feed.sources import epic, gog, gog_reviews, steam, steam_ratings, tcmb
 
 
 def _load_previous(path: Path | None) -> dict[str, Any] | None:
@@ -69,14 +69,15 @@ def main(argv: list[str] | None = None) -> int:
             run_source(StoreCode.GOG, lambda: gog.fetch(client), now),
         ]
 
-        steam_ids: list[str] = []
+        ids: dict[StoreCode, list[str]] = {store: [] for store in StoreCode}
         for outcome in outcomes:
-            if outcome.store is StoreCode.STEAM and outcome.result is not None:
-                steam_ids += [d.external_id for d in outcome.result.deals]
-                steam_ids += [g.external_id for g in outcome.result.free_games]
-        ratings, reviews, review_errors = steam_reviews.fetch(client, steam_ids)
-        for error in review_errors:
-            print(f"[uyarı] Steam yorumları: {error}", file=sys.stderr)
+            if outcome.result is not None:
+                ids[outcome.store] += [d.external_id for d in outcome.result.deals]
+                ids[outcome.store] += [g.external_id for g in outcome.result.free_games]
+        ratings, rating_errors = steam_ratings.fetch(client, ids[StoreCode.STEAM])
+        reviews, review_errors = gog_reviews.fetch(client, ids[StoreCode.GOG])
+        for error in [*rating_errors, *review_errors]:
+            print(f"[uyarı] puan/yorum: {error}", file=sys.stderr)
 
     feed = build_feed(
         outcomes, fx, now, _load_previous(args.previous), reviews=reviews, extra_ratings=ratings

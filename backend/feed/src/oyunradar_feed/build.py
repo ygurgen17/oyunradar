@@ -104,19 +104,19 @@ def free_game_to_dict(game: FreeGame) -> dict[str, Any]:
 
 def rating_to_dict(rating: Rating) -> dict[str, Any]:
     return {
+        "source": rating.source.value if rating.source else None,
         "score_percent": rating.score_percent,
         "review_count": rating.review_count,
-        "label": rating.label,
     }
 
 
 def review_to_dict(review: Review) -> dict[str, Any]:
     return {
-        "recommended": review.recommended,
+        "title": review.title,
         "text": review.text,
+        "stars": review.stars,
         "language": review.language,
         "posted_at": _iso(review.posted_at),
-        "playtime_hours": review.playtime_hours,
         "helpful_votes": review.helpful_votes,
     }
 

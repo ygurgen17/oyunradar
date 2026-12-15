@@ -124,25 +124,28 @@ def test_run_source_captures_errors() -> None:
 
 
 def test_try_prices_and_ratings_reviews_included_for_listed_items() -> None:
-    from oyunradar_feed.models import Rating, Review
+    from oyunradar_feed.models import Rating, RatingSource, Review
 
     steam_deal = deal(StoreCode.STEAM, "USD", "10.00", "2.50", "x")
     result = SourceResult(store=StoreCode.STEAM, deals=[steam_deal])
     outcome = SourceOutcome(store=StoreCode.STEAM, fetched_at=NOW, result=result)
-    review = Review(True, "Harika", "turkish", NOW, 12, 3)
+    review = Review("Başlık", "Harika", 5, "tr-TR", NOW, 3)
     feed = build_feed(
         [outcome],
         FX,
         NOW,
         reviews={"steam:x": [review], "steam:yok": [review]},
-        extra_ratings={"steam:x": Rating(91, 1200, "Very Positive"), "steam:yok": Rating(1, 1)},
+        extra_ratings={
+            "steam:x": Rating(RatingSource.METACRITIC, 91, 1200),
+            "steam:yok": Rating(None, None, 1),
+        },
     )
     assert feed["deals"][0]["base_price_try"] == "20.00"
     assert feed["ratings"] == {
-        "steam:x": {"score_percent": 91, "review_count": 1200, "label": "Very Positive"}
+        "steam:x": {"source": "metacritic", "score_percent": 91, "review_count": 1200}
     }
     assert list(feed["reviews"]) == ["steam:x"]
-    assert feed["reviews"]["steam:x"][0]["playtime_hours"] == 12
+    assert feed["reviews"]["steam:x"][0]["stars"] == 5
 
 
 def test_ratings_carried_from_previous_when_missing() -> None:
@@ -152,6 +155,6 @@ def test_ratings_carried_from_previous_when_missing() -> None:
         fetched_at=NOW,
         result=SourceResult(store=StoreCode.STEAM, deals=[steam_deal]),
     )
-    previous = {"ratings": {"steam:x": {"score_percent": 80, "review_count": 5, "label": None}}}
+    previous = {"ratings": {"steam:x": {"source": None, "score_percent": 80, "review_count": 5}}}
     feed = build_feed([outcome], FX, NOW, previous)
     assert feed["ratings"]["steam:x"]["score_percent"] == 80

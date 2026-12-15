@@ -7,7 +7,15 @@ from typing import Any
 import httpx
 
 from oyunradar_feed.http import get_json
-from oyunradar_feed.models import Deal, FreeGame, FreeStatus, Rating, SourceResult, StoreCode
+from oyunradar_feed.models import (
+    Deal,
+    FreeGame,
+    FreeStatus,
+    Rating,
+    RatingSource,
+    SourceResult,
+    StoreCode,
+)
 from oyunradar_feed.sources._util import (
     ParseError,
     as_dict,
@@ -81,6 +89,7 @@ def parse_page(payload: Any, result: SourceResult) -> int:
         if isinstance(reviews_rating, int) and 0 < reviews_rating <= 50:
             count = product.get("reviewsCount")
             result.ratings[f"gog:{external_id}"] = Rating(
+                source=RatingSource.GOG_USERS,
                 score_percent=reviews_rating * 2,
                 review_count=count if isinstance(count, int) and count > 0 else None,
             )

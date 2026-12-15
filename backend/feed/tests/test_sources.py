@@ -218,59 +218,81 @@ class TestTcmb:
             tcmb.parse('<!DOCTYPE x [<!ENTITY a "b">]><x/>')
 
 
-class TestSteamReviews:
-    def test_summary(self) -> None:
-        from oyunradar_feed.sources import steam_reviews
+class TestSteamRatings:
+    def test_metacritic_and_recommendations(self) -> None:
+        from oyunradar_feed.sources import steam_ratings
 
         payload = {
-            "success": 1,
-            "query_summary": {
-                "total_positive": 870,
-                "total_reviews": 1000,
-                "review_score_desc": "Very Positive",
-            },
+            "292030": {
+                "success": True,
+                "data": {"metacritic": {"score": 93}, "recommendations": {"total": 869308}},
+            }
         }
-        rating = steam_reviews.parse_summary(payload)
+        rating = steam_ratings.parse(payload, "292030")
         assert rating is not None
-        assert (rating.score_percent, rating.review_count, rating.label) == (
-            87,
-            1000,
-            "Very Positive",
-        )
-        assert (
-            steam_reviews.parse_summary(
-                {"success": 1, "query_summary": {"total_positive": 0, "total_reviews": 0}}
-            )
-            is None
+        assert (rating.source, rating.score_percent, rating.review_count) == (
+            "metacritic",
+            93,
+            869308,
         )
 
+    def test_recommendations_only(self) -> None:
+        from oyunradar_feed.sources import steam_ratings
+
+        payload = {"1": {"success": True, "data": {"recommendations": {"total": 50}}}}
+        rating = steam_ratings.parse(payload, "1")
+        assert rating is not None
+        assert (rating.source, rating.score_percent, rating.review_count) == (None, None, 50)
+
+    def test_missing_data(self) -> None:
+        from oyunradar_feed.sources import steam_ratings
+
+        assert steam_ratings.parse({"1": {"success": False}}, "1") is None
+        assert steam_ratings.parse({"1": {"success": True, "data": []}}, "1") is None
+
+
+class TestGogReviews:
     def test_reviews_are_cleaned_and_anonymous(self) -> None:
-        from oyunradar_feed.sources import steam_reviews
+        from oyunradar_feed.sources import gog_reviews
 
         payload = {
-            "success": 1,
-            "reviews": [
-                {
-                    "review": "[b]Çok[/b]   iyi\n[url=https://x]link[/url]",
-                    "voted_up": True,
-                    "language": "turkish",
-                    "timestamp_created": 1798000000,
-                    "votes_up": 4,
-                    "author": {"steamid": "123", "playtime_at_review": 150},
-                },
-                {"review": " ", "voted_up": False},
-            ],
+            "_embedded": {
+                "items": [
+                    {
+                        "content": {
+                            "title": "Klasik",
+                            "description": "Çok   iyi &amp; <b>güzel</b>",
+                            "language": "tr-TR",
+                        },
+                        "reviewer": {"username": "biri"},
+                        "votes": {"upvotes": 7},
+                        "date": "2011-04-14T14:19:46+03:00",
+                        "rating": {"value": 5},
+                    },
+                    {"content": {"description": " "}},
+                ]
+            }
         }
-        reviews = steam_reviews.parse_reviews(payload)
+        reviews = gog_reviews.parse(payload)
         assert len(reviews) == 1
-        assert reviews[0].text == "Çok iyi link"
-        assert reviews[0].playtime_hours == 2
-        assert not hasattr(reviews[0], "author")
+        review = reviews[0]
+        assert (review.title, review.text, review.stars, review.helpful_votes) == (
+            "Klasik",
+            "Çok iyi & güzel",
+            5,
+            7,
+        )
+        assert not hasattr(review, "reviewer")
+
+    def test_unexpected_shape(self) -> None:
+        from oyunradar_feed.sources import gog_reviews
+
+        assert gog_reviews.parse({"_embedded": None}) == []
 
     def test_long_text_truncated(self) -> None:
-        from oyunradar_feed.sources import steam_reviews
+        from oyunradar_feed.sources.text import MAX_TEXT_LENGTH, clean_text
 
-        assert len(steam_reviews.clean_text("a" * 900)) == steam_reviews.MAX_TEXT_LENGTH
+        assert len(clean_text("a" * 900)) == MAX_TEXT_LENGTH
 
 
 class TestGogRating:
@@ -279,3 +301,4 @@ class TestGogRating:
         result = gog.SourceResult(store=gog.StoreCode.GOG)
         gog.parse_page({"products": [product]}, result)
         assert result.ratings["gog:123"].score_percent == 86
+        assert result.ratings["gog:123"].source == "gog_users"

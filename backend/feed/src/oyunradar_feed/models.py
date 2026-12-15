@@ -62,24 +62,29 @@ class FreeGame:
         return f"{self.store.value}:{self.external_id}"
 
 
+class RatingSource(StrEnum):
+    METACRITIC = "metacritic"  # eleştirmen puanı, 0–100 (Steam ürün sayfasından)
+    GOG_USERS = "gog_users"  # GOG kullanıcı puanı, 5 üzerinden
+
+
 @dataclass(frozen=True, slots=True)
 class Rating:
-    """Kullanıcı puanı: olumlu oy yüzdesi (0–100)."""
+    """Puan 0–100 ölçeğinde saklanır. Puan yoksa yalnızca kullanıcı sayısı olabilir."""
 
-    score_percent: int
+    source: RatingSource | None
+    score_percent: int | None
     review_count: int | None
-    label: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class Review:
     """Mağaza kullanıcı yorumu. Yazar bilgisi saklanmaz."""
 
-    recommended: bool
+    title: str | None
     text: str
+    stars: int | None
     language: str
     posted_at: datetime | None
-    playtime_hours: int | None
     helpful_votes: int
 
 
