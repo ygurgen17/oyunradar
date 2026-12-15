@@ -56,7 +56,7 @@ jobs:
 
       - name: Release'e yükle
         env:
-          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN1 || secrets.DATA_REPO_TOKEN }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk oyunradar-demo.apk
           gh release delete demo --repo "$DATA_REPO" --yes --cleanup-tag || true

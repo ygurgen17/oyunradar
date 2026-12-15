@@ -75,7 +75,7 @@ jobs:
 
       - name: Veri deposuna yayınla
         env:
-          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN1 || secrets.DATA_REPO_TOKEN }}
         run: |
           if [ -z "$DATA_REPO_TOKEN" ]; then
             echo "::error::DATA_REPO_TOKEN secret'ı tanımlı değil"; exit 1
