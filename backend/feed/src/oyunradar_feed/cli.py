@@ -35,7 +35,10 @@ def _raw_recorder(raw_dir: Path) -> Any:
         response.read()
         counter["n"] += 1
         name = f"{counter['n']:02d}_{response.url.host}_{response.status_code}.txt"
-        (raw_dir / name).write_bytes(response.content)
+        body = response.content
+        if response.is_redirect:
+            body = f"{response.request.url} -> {response.headers.get('location')}".encode()
+        (raw_dir / name).write_bytes(body)
 
     return record
 
