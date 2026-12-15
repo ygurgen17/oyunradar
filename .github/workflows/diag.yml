@@ -1,0 +1,12 @@
+name: diag
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for ua in "OyunRadarBot/0.1 (+https://github.com/ygurgen17/oyunradar)" "Mozilla/5.0" "curl/8"; do
+            for u in "https://store.steampowered.com/appreviews/602520?json=1" "https://store.steampowered.com/appreviews/602520?json=1&language=all&num_per_page=1" "https://store.steampowered.com/appreviews/602520?json=1&filter=all&purchase_type=all"; do
+              echo "$ua | $u -> $(curl -s -o /tmp/b -w '%{http_code} %{redirect_url}' -A "$ua" "$u") $(head -c 120 /tmp/b)"
+            done
+          done
