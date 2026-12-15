@@ -12,6 +12,19 @@ void main() {
       expect(feed.fx?.tryRate, '50.0');
       expect(feed.source(StoreId.gog)?.status, SourceStatus.failed);
       expect(feed.deals.first.priceTryIsConverted, isTrue);
+      expect(feed.deals.first.basePriceTry, '500.00');
+      expect(feed.ratings['steam:1']?.source, RatingSource.metacritic);
+      expect(feed.ratings['gog:2']?.scorePercent, 86);
+      expect(feed.reviews['gog:2']?.single.stars, 4);
+    });
+
+    test('older feeds without ratings and reviews still parse', () {
+      final json = sampleFeedJson()
+        ..remove('ratings')
+        ..remove('reviews');
+      final feed = Feed.fromJson(json);
+      expect(feed.ratings, isEmpty);
+      expect(feed.reviews, isEmpty);
     });
 
     test('rejects unsupported schema version', () {
@@ -49,6 +62,12 @@ void main() {
       expect(filterDeals(deals, bucket: 90).map((d) => d.id), ['gog:2']);
       expect(filterDeals(deals, store: StoreId.steam).map((d) => d.id), ['steam:1']);
       expect(filterDeals(deals, store: StoreId.epic), isEmpty);
+    });
+
+    test('searches titles ignoring Turkish case', () {
+      expect(filterDeals(deals, query: 'STEAM').map((d) => d.id), ['steam:1']);
+      expect(filterDeals(deals, query: 'gog oyunu').map((d) => d.id), ['gog:2']);
+      expect(filterDeals(deals, query: 'yok'), isEmpty);
     });
 
     test('sorts by discount or TL price', () {

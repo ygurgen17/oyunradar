@@ -18,8 +18,21 @@ String formatPrice(String amount, String currency) {
 
 String formatTry(String amount) => formatPrice(amount, 'TRY');
 
+/// Yalnızca TL gösterim. Kurla çevrilmiş fiyatların başında "≈" olur; TL karşılığı yoksa null.
+String? tryText(String? amountTry, {required bool converted}) {
+  if (amountTry == null) return null;
+  final text = formatTry(amountTry);
+  return converted && text != 'Ücretsiz' ? '≈ $text' : text;
+}
+
+/// 1.234.567
+String formatCount(int value) => NumberFormat.decimalPattern(_locale).format(value);
+
 /// 17 Aralık 19:00 (yerel saat)
 String formatDateTime(DateTime value) => DateFormat('d MMMM HH:mm', 'tr').format(value.toLocal());
+
+/// 14 Aralık 2025
+String formatDate(DateTime value) => DateFormat('d MMMM y', 'tr').format(value.toLocal());
 
 /// 14.12.2026
 String formatIsoDate(String isoDate) {

@@ -5,21 +5,25 @@ import '../core/links.dart';
 import '../data/feed.dart';
 import '../features/detail/deal_detail_page.dart';
 import 'common.dart';
+import 'rating.dart';
+
+void openDeal(BuildContext context, Deal deal, SourceInfo? source) => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => DealDetailPage(deal: deal, source: source)),
+    );
 
 class DealTile extends StatelessWidget {
-  const DealTile({super.key, required this.deal, required this.source, required this.now});
+  const DealTile({super.key, required this.deal, required this.source, required this.now, this.rating});
 
   final Deal deal;
   final SourceInfo? source;
   final DateTime now;
+  final Rating? rating;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => DealDetailPage(deal: deal, source: source)),
-      ),
+      onTap: () => openDeal(context, deal, source),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
@@ -40,6 +44,7 @@ class DealTile extends StatelessWidget {
                     children: [
                       StoreBadge(deal.store),
                       DiscountBadge(deal.discountPercent),
+                      if (rating != null) RatingBadge(rating!),
                     ],
                   ),
                   if (deal.endsAt != null) ...[
@@ -116,6 +121,66 @@ class FreeGameCard extends StatelessWidget {
                 StaleNotice(source: source, now: now),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ana sayfadaki büyük fırsat kartı: görsel üzerinde indirim rozeti.
+class HotDealCard extends StatelessWidget {
+  const HotDealCard({super.key, required this.deal, required this.source, this.rating, this.width = 220});
+
+  final Deal deal;
+  final SourceInfo? source;
+  final Rating? rating;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return SizedBox(
+      width: width,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        margin: const EdgeInsets.all(6),
+        child: InkWell(
+          onTap: () => openDeal(context, deal, source),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  GameImage(url: deal.image, radius: 0),
+                  Positioned(left: 8, bottom: 8, child: DiscountBadge(deal.discountPercent)),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(deal.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleSmall),
+                    const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [StoreBadge(deal.store), if (rating != null) RatingBadge(rating!)],
+                          ),
+                        ),
+                        PriceBlock(deal: deal),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

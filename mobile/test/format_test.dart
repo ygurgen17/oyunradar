@@ -13,6 +13,13 @@ void main() {
     expect(formatPrice('abc', 'TRY'), '—');
   });
 
+  test('TL only text marks converted prices', () {
+    expect(tryText('125.00', converted: true), startsWith('≈ '));
+    expect(tryText('20.00', converted: false), isNot(startsWith('≈')));
+    expect(tryText(null, converted: false), isNull);
+    expect(tryText('0.00', converted: true), 'Ücretsiz');
+  });
+
   test('bucket labels', () {
     expect(bucketLabel(10), '%10');
     expect(bucketLabel(90), '%90+');

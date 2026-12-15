@@ -2,21 +2,27 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'app_shell.dart';
+import 'core/theme.dart';
 import 'data/feed_controller.dart';
 import 'features/deals/deals_page.dart';
 import 'features/free_games/free_games_page.dart';
 import 'features/home/home_page.dart';
+import 'features/settings/settings_page.dart';
 
 class OyunRadarApp extends StatefulWidget {
-  const OyunRadarApp({super.key, required this.controller});
+  const OyunRadarApp({super.key, required this.controller, required this.themeController});
 
   final FeedController controller;
+  final ThemeController themeController;
 
   @override
   State<OyunRadarApp> createState() => _OyunRadarAppState();
 }
 
 class _OyunRadarAppState extends State<OyunRadarApp> {
+  final ShellController _shell = ShellController();
+
   @override
   void initState() {
     super.initState();
@@ -24,56 +30,75 @@ class _OyunRadarAppState extends State<OyunRadarApp> {
   }
 
   @override
+  void dispose() {
+    _shell.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF2E7D6B);
     return FeedScope(
       controller: widget.controller,
-      child: MaterialApp(
-        title: 'OyunRadar',
-        debugShowCheckedModeBanner: false,
-        locale: const Locale('tr', 'TR'),
-        theme: ThemeData(colorSchemeSeed: seed, useMaterial3: true),
-        darkTheme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.dark, useMaterial3: true),
-        home: const AppShell(),
+      child: ShellScope(
+        controller: _shell,
+        child: ListenableBuilder(
+          listenable: widget.themeController,
+          builder: (context, _) => MaterialApp(
+            title: 'OyunRadar',
+            debugShowCheckedModeBanner: false,
+            locale: const Locale('tr', 'TR'),
+            theme: buildTheme(widget.themeController.id),
+            home: AppShell(themeController: widget.themeController),
+          ),
+        ),
       ),
     );
   }
 }
 
-class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.themeController});
 
-  @override
-  State<AppShell> createState() => _AppShellState();
-}
+  final ThemeController themeController;
 
-class _AppShellState extends State<AppShell> {
-  int _index = 0;
-
-  static const _titles = ['OyunRadar', 'Ücretsiz oyunlar', 'İndirimler'];
+  static const _titles = ['OyunRadar', 'Ücretsiz Oyunlar', 'İndirimler'];
 
   @override
   Widget build(BuildContext context) {
+    final shell = ShellScope.of(context);
+    final index = shell.index;
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[_index])),
-      body: IndexedStack(
-        index: _index,
-        children: [
-          HomePage(
-            onShowAllDeals: () => setState(() => _index = 2),
-            onShowAllFree: () => setState(() => _index = 1),
+      appBar: AppBar(
+        title: Row(
+          children: [
+            if (index == 0) ...[
+              Icon(Icons.sports_esports, color: Theme.of(context).colorScheme.primary, size: 28),
+              const SizedBox(width: 8),
+            ],
+            Text(_titles[index]),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Ayarlar',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => SettingsPage(themeController: themeController)),
+            ),
           ),
-          const FreeGamesPage(),
-          const DealsPage(),
         ],
       ),
+      body: IndexedStack(
+        index: index,
+        children: const [HomePage(), FreeGamesPage(), DealsPage()],
+      ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        selectedIndex: index,
+        onDestinationSelected: shell.select,
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Ana sayfa'),
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Ana Sayfa'),
           NavigationDestination(icon: Icon(Icons.redeem_outlined), selectedIcon: Icon(Icons.redeem), label: 'Ücretsiz'),
-          NavigationDestination(icon: Icon(Icons.local_offer_outlined), selectedIcon: Icon(Icons.local_offer), label: 'İndirimler'),
+          NavigationDestination(icon: Icon(Icons.sell_outlined), selectedIcon: Icon(Icons.sell), label: 'İndirimler'),
         ],
       ),
     );

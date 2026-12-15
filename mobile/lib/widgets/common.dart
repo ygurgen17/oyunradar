@@ -79,32 +79,39 @@ class DiscountBadge extends StatelessWidget {
   }
 }
 
-/// Fiyat bloğu: eski fiyat üstü çizili, yeni fiyat ve gerekiyorsa ≈ TL karşılığı.
+/// Yalnızca TL fiyat: eski fiyat üstü çizili, yeni fiyat. TL karşılığı yoksa "Fiyat bulunamadı".
 class PriceBlock extends StatelessWidget {
-  const PriceBlock({super.key, required this.deal, this.large = false});
+  const PriceBlock({super.key, required this.deal, this.large = false, this.alignEnd = true});
 
   final Deal deal;
   final bool large;
+  final bool alignEnd;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final finalStyle = (large ? text.headlineSmall : text.titleMedium)?.copyWith(fontWeight: FontWeight.w700);
+    final current = tryText(deal.priceTry, converted: deal.priceTryIsConverted);
+    if (current == null) {
+      return Text('Fiyat bulunamadı', style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant));
+    }
+    final base = tryText(deal.basePriceTry, converted: deal.priceTryIsConverted);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          formatPrice(deal.basePrice, deal.currency),
-          style: text.bodySmall?.copyWith(
-            decoration: TextDecoration.lineThrough,
-            color: scheme.onSurfaceVariant,
+        if (base != null)
+          Text(
+            base,
+            style: text.bodySmall?.copyWith(
+              decoration: TextDecoration.lineThrough,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
+        Text(
+          current,
+          style: (large ? text.headlineSmall : text.titleMedium)?.copyWith(fontWeight: FontWeight.w800),
         ),
-        Text(formatPrice(deal.finalPrice, deal.currency), style: finalStyle),
-        if (deal.priceTryIsConverted && deal.priceTry != null)
-          Text('≈ ${formatTry(deal.priceTry!)}', style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
       ],
     );
   }

@@ -5,6 +5,7 @@ import '../../core/links.dart';
 import '../../data/feed.dart';
 import '../../data/feed_controller.dart';
 import '../../widgets/common.dart';
+import '../../widgets/rating.dart';
 
 class DealDetailPage extends StatelessWidget {
   const DealDetailPage({super.key, required this.deal, required this.source});
@@ -15,21 +16,34 @@ class DealDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final now = DateTime.now().toUtc();
-    final fx = FeedScope.of(context).feed?.fx;
+    final feed = FeedScope.of(context).feed;
+    final fx = feed?.fx;
+    final rating = feed?.ratings[deal.id];
+    final reviews = feed?.reviews[deal.id] ?? const <Review>[];
     final fetchedAt = source?.fetchedAt;
+    final current = tryText(deal.priceTry, converted: deal.priceTryIsConverted);
+    final base = tryText(deal.basePriceTry, converted: deal.priceTryIsConverted);
 
     return Scaffold(
       appBar: AppBar(title: Text(deal.store.displayName)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          GameImage(url: deal.image),
+          Stack(
+            children: [
+              GameImage(url: deal.image, radius: 14),
+              Positioned(left: 10, bottom: 10, child: DiscountBadge(deal.discountPercent)),
+            ],
+          ),
           const SizedBox(height: 16),
-          Text(deal.title, style: text.headlineSmall),
+          Text(deal.title, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Row(children: [StoreBadge(deal.store), const SizedBox(width: 8), DiscountBadge(deal.discountPercent)]),
+          Row(children: [
+            StoreBadge(deal.store),
+            if (rating != null) ...[const SizedBox(width: 8), RatingBadge(rating)],
+          ]),
           const SizedBox(height: 16),
           Card(
             child: Padding(
@@ -37,21 +51,22 @@ class DealDetailPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _row(context, 'Liste fiyatı', formatPrice(deal.basePrice, deal.currency), strike: true),
-                  _row(context, 'İndirimli fiyat', formatPrice(deal.finalPrice, deal.currency), bold: true),
-                  if (deal.priceTryIsConverted && deal.priceTry != null) ...[
-                    _row(context, 'Yaklaşık TL', '≈ ${formatTry(deal.priceTry!)}'),
-                    if (fx != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          '${deal.store.displayName} Türkiye fiyatlarını ${deal.currency} olarak verir. '
-                          'TL karşılığı ${formatIsoDate(fx.rateDate)} tarihli TCMB döviz satış kuruyla '
-                          'hesaplanmıştır; ödeyeceğiniz tutar bankanıza göre değişebilir.',
-                          style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                        ),
-                      ),
+                  if (current == null)
+                    Text('Fiyat bulunamadı', style: text.titleMedium)
+                  else ...[
+                    if (base != null) _row(context, 'Liste fiyatı', base, strike: true),
+                    _row(context, 'İndirimli fiyat', current, bold: true),
                   ],
+                  if (deal.priceTryIsConverted && fx != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        '${deal.store.displayName} Türkiye\'de dolarla satış yapar. TL fiyat, '
+                        '${formatIsoDate(fx.rateDate)} tarihli TCMB kuruyla hesaplanmıştır; '
+                        'ödeyeceğiniz tutar bankanıza göre değişebilir.',
+                        style: text.bodySmall?.copyWith(color: muted),
+                      ),
+                    ),
                   if (deal.endsAt != null)
                     _row(
                       context,
@@ -65,16 +80,27 @@ class DealDetailPage extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: () => openStoreLink(context, deal.url),
             icon: const Icon(Icons.open_in_new),
             label: Text('${deal.store.displayName} sayfasına git'),
           ),
-          const SizedBox(height: 8),
+          const SectionTitle('Puan'),
+          Card(child: Padding(padding: const EdgeInsets.all(12), child: RatingSection(rating: rating))),
+          SectionTitle('Yorumlar', trailing: reviews.isEmpty ? null : Text('${reviews.length} yorum', style: text.labelMedium)),
+          if (reviews.isEmpty)
+            Text('Bu oyun için yorum bulunamadı.', style: text.bodyMedium?.copyWith(color: muted))
+          else
+            for (final review in reviews) ReviewCard(review: review),
+          TextButton.icon(
+            onPressed: () => openStoreLink(context, deal.url),
+            icon: const Icon(Icons.forum_outlined),
+            label: Text('Tüm yorumları ${deal.store.displayName}\'da gör'),
+          ),
           Text(
-            'Fiyatlar mağazadan alınır ve mağazada değişmiş olabilir. Satın almadan önce mağaza fiyatını kontrol edin.',
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            'Yorumlar ve puanlar mağazadan alınır. Fiyat mağazada değişmiş olabilir; satın almadan önce kontrol edin.',
+            style: text.bodySmall?.copyWith(color: muted),
             textAlign: TextAlign.center,
           ),
         ],
@@ -91,9 +117,9 @@ class DealDetailPage extends StatelessWidget {
           Expanded(child: Text(label, style: text.bodyMedium)),
           Text(
             value,
-            style: text.bodyLarge?.copyWith(
+            style: (bold ? text.titleLarge : text.bodyLarge)?.copyWith(
               decoration: strike ? TextDecoration.lineThrough : null,
-              fontWeight: bold ? FontWeight.w700 : null,
+              fontWeight: bold ? FontWeight.w800 : null,
             ),
           ),
         ],

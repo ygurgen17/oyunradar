@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:oyunradar/app.dart';
+import 'package:oyunradar/core/theme.dart';
 import 'package:oyunradar/data/feed.dart';
 import 'package:oyunradar/data/feed_controller.dart';
 import 'package:oyunradar/data/feed_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures.dart';
 
@@ -24,40 +26,45 @@ void _usePhoneSize(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+Future<ThemeController> _pumpApp(WidgetTester tester, Future<Feed> Function() load) async {
+  _usePhoneSize(tester);
+  SharedPreferences.setMockInitialValues({});
+  final themeController = ThemeController(await SharedPreferences.getInstance());
+  await tester.pumpWidget(
+    OyunRadarApp(controller: FeedController(_FakeSource(load)), themeController: themeController),
+  );
+  await tester.pumpAndSettle();
+  return themeController;
+}
+
+Future<Feed> _sampleFeed() async => Feed.fromJson(sampleFeedJson());
+
 void main() {
   setUpAll(() => initializeDateFormatting('tr'));
 
-  testWidgets('home shows free games and deals from feed', (tester) async {
-    _usePhoneSize(tester);
-    final controller = FeedController(_FakeSource(() async => Feed.fromJson(sampleFeedJson())));
-    await tester.pumpWidget(OyunRadarApp(controller: controller));
-    await tester.pumpAndSettle();
+  testWidgets('home shows hero, hot deals in TL and free games', (tester) async {
+    await _pumpApp(tester, _sampleFeed);
 
-    expect(find.text('Test Ücretsiz Oyun'), findsWidgets);
+    expect(find.text('Fırsatları Görüntüle'), findsOneWidget);
+    expect(find.text('Test GOG Oyunu'), findsWidgets);
+    expect(find.textContaining(r'$'), findsNothing);
     await tester.scrollUntilVisible(
-      find.text('Test GOG Oyunu').first,
+      find.text('Test Ücretsiz Oyun').first,
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Test GOG Oyunu'), findsWidgets);
     expect(find.text('Süresi Geçmiş'), findsNothing);
-    expect(find.textContaining('GOG: veri yok'), findsOneWidget);
   });
 
   testWidgets('error state offers retry', (tester) async {
-    final controller = FeedController(_FakeSource(() async => throw FeedLoadException('Bağlantı yok')));
-    await tester.pumpWidget(OyunRadarApp(controller: controller));
-    await tester.pumpAndSettle();
+    await _pumpApp(tester, () async => throw FeedLoadException('Bağlantı yok'));
 
     expect(find.text('Bağlantı yok'), findsWidgets);
     expect(find.widgetWithText(FilledButton, 'Tekrar dene'), findsWidgets);
   });
 
   testWidgets('epic filter explains missing prices', (tester) async {
-    _usePhoneSize(tester);
-    final controller = FeedController(_FakeSource(() async => Feed.fromJson(sampleFeedJson())));
-    await tester.pumpWidget(OyunRadarApp(controller: controller));
-    await tester.pumpAndSettle();
+    await _pumpApp(tester, _sampleFeed);
 
     await tester.tap(find.text('İndirimler').last);
     await tester.pumpAndSettle();
@@ -68,5 +75,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Epic Games fiyat verisi bulunamadı'), findsOneWidget);
+  });
+
+  testWidgets('detail shows rating and reviews', (tester) async {
+    await _pumpApp(tester, _sampleFeed);
+
+    await tester.tap(find.text('Test GOG Oyunu').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('GOG kullanıcı puanı'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Test yorum metni'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Test başlık'), findsOneWidget);
+  });
+
+  testWidgets('theme can be changed from settings and is saved', (tester) async {
+    final themeController = await _pumpApp(tester, _sampleFeed);
+
+    await tester.tap(find.byTooltip('Ayarlar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kızıl Ay'));
+    await tester.pumpAndSettle();
+
+    expect(themeController.id, AppThemeId.crimson);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('theme'), 'crimson');
   });
 }

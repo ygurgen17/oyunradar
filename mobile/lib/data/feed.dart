@@ -79,6 +79,54 @@ class SourceInfo {
   }
 }
 
+enum RatingSource { metacritic, gogUsers }
+
+/// Puan 0–100 ölçeğindedir. Metacritic: eleştirmen puanı; GOG: kullanıcı puanı (5 üzerinden).
+class Rating {
+  const Rating({required this.source, required this.scorePercent, required this.reviewCount});
+
+  final RatingSource? source;
+  final int? scorePercent;
+  final int? reviewCount;
+
+  factory Rating.fromJson(Map<String, Object?> json) => Rating(
+        source: switch (json['source']) {
+          'metacritic' => RatingSource.metacritic,
+          'gog_users' => RatingSource.gogUsers,
+          _ => null,
+        },
+        scorePercent: json['score_percent'] as int?,
+        reviewCount: json['review_count'] as int?,
+      );
+}
+
+class Review {
+  const Review({
+    required this.title,
+    required this.text,
+    required this.stars,
+    required this.language,
+    required this.postedAt,
+    required this.helpfulVotes,
+  });
+
+  final String? title;
+  final String text;
+  final int? stars;
+  final String language;
+  final DateTime? postedAt;
+  final int helpfulVotes;
+
+  factory Review.fromJson(Map<String, Object?> json) => Review(
+        title: json['title'] as String?,
+        text: _string(json, 'text'),
+        stars: json['stars'] as int?,
+        language: (json['language'] as String?) ?? '',
+        postedAt: _dateOrNull(json['posted_at']),
+        helpfulVotes: (json['helpful_votes'] as int?) ?? 0,
+      );
+}
+
 class Deal {
   const Deal({
     required this.id,
@@ -92,6 +140,7 @@ class Deal {
     required this.discountPercent,
     required this.bucket,
     required this.priceTry,
+    required this.basePriceTry,
     required this.priceTryIsConverted,
     required this.endsAt,
   });
@@ -109,6 +158,7 @@ class Deal {
 
   /// TL karşılığı. TRY fiyatlarda birebir; diğerlerinde TCMB kuruyla çevrilmiş.
   final String? priceTry;
+  final String? basePriceTry;
   final bool priceTryIsConverted;
   final DateTime? endsAt;
 
@@ -126,6 +176,7 @@ class Deal {
         discountPercent: _int(json, 'discount_percent'),
         bucket: json['bucket'] as int?,
         priceTry: json['price_try'] as String?,
+        basePriceTry: json['base_price_try'] as String?,
         priceTryIsConverted: json['price_try_is_converted'] == true,
         endsAt: _dateOrNull(json['ends_at']),
       );
@@ -171,6 +222,8 @@ class Feed {
     required this.sources,
     required this.freeGames,
     required this.deals,
+    this.ratings = const {},
+    this.reviews = const {},
   });
 
   final DateTime generatedAt;
@@ -178,6 +231,10 @@ class Feed {
   final List<SourceInfo> sources;
   final List<FreeGame> freeGames;
   final List<Deal> deals;
+
+  /// Anahtar: ürün kimliği ("steam:123").
+  final Map<String, Rating> ratings;
+  final Map<String, List<Review>> reviews;
 
   factory Feed.fromJson(Map<String, Object?> json) {
     final version = json['schema_version'];
@@ -191,6 +248,15 @@ class Feed {
       sources: _list(json, 'sources').map(SourceInfo.fromJson).toList(growable: false),
       freeGames: _list(json, 'free_games').map(FreeGame.fromJson).toList(growable: false),
       deals: _list(json, 'deals').map(Deal.fromJson).toList(growable: false),
+      ratings: {
+        for (final e in _map(json, 'ratings').entries)
+          if (e.value is Map<String, Object?>) e.key: Rating.fromJson(e.value! as Map<String, Object?>),
+      },
+      reviews: {
+        for (final e in _map(json, 'reviews').entries)
+          if (e.value is List)
+            e.key: (e.value! as List).whereType<Map<String, Object?>>().map(Review.fromJson).toList(growable: false),
+      },
     );
   }
 
@@ -226,6 +292,12 @@ DateTime _date(Map<String, Object?> json, String key) {
 }
 
 DateTime? _dateOrNull(Object? value) => value is String ? DateTime.tryParse(value)?.toUtc() : null;
+
+/// Eski feed'lerde olmayabilir; yoksa boş döner.
+Map<String, Object?> _map(Map<String, Object?> json, String key) {
+  final value = json[key];
+  return value is Map<String, Object?> ? value : const {};
+}
 
 List<Map<String, Object?>> _list(Map<String, Object?> json, String key) {
   final value = json[key];
