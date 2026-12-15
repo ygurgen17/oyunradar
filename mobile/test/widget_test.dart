@@ -52,9 +52,9 @@ void main() {
     await _pumpApp(tester, _sampleFeed);
 
     expect(find.text('Fırsatları Görüntüle'), findsOneWidget);
-    await _scrollTo(tester, find.text('Test GOG Oyunu').first);
+    await _scrollTo(tester, find.text('Test GOG Oyunu'));
     expect(find.textContaining(r'$'), findsNothing);
-    await _scrollTo(tester, find.text('Test Ücretsiz Oyun').first);
+    await _scrollTo(tester, find.text('Test Ücretsiz Oyun'));
     expect(find.text('Süresi Geçmiş'), findsNothing);
   });
 
@@ -82,7 +82,7 @@ void main() {
   testWidgets('detail shows rating and reviews', (tester) async {
     await _pumpApp(tester, _sampleFeed);
 
-    await _scrollTo(tester, find.text('Test GOG Oyunu').first);
+    await _scrollTo(tester, find.text('Test GOG Oyunu'));
     await tester.tap(find.text('Test GOG Oyunu').first);
     await tester.pumpAndSettle();
 
