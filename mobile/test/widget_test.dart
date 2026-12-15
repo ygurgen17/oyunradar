@@ -39,6 +39,12 @@ Future<ThemeController> _pumpApp(WidgetTester tester, Future<Feed> Function() lo
 
 Future<Feed> _sampleFeed() async => Feed.fromJson(sampleFeedJson());
 
+Future<void> _scrollTo(WidgetTester tester, Finder finder) => tester.scrollUntilVisible(
+      finder,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
 void main() {
   setUpAll(() => initializeDateFormatting('tr'));
 
@@ -46,13 +52,9 @@ void main() {
     await _pumpApp(tester, _sampleFeed);
 
     expect(find.text('Fırsatları Görüntüle'), findsOneWidget);
-    expect(find.text('Test GOG Oyunu'), findsWidgets);
+    await _scrollTo(tester, find.text('Test GOG Oyunu').first);
     expect(find.textContaining(r'$'), findsNothing);
-    await tester.scrollUntilVisible(
-      find.text('Test Ücretsiz Oyun').first,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await _scrollTo(tester, find.text('Test Ücretsiz Oyun').first);
     expect(find.text('Süresi Geçmiş'), findsNothing);
   });
 
@@ -80,11 +82,12 @@ void main() {
   testWidgets('detail shows rating and reviews', (tester) async {
     await _pumpApp(tester, _sampleFeed);
 
+    await _scrollTo(tester, find.text('Test GOG Oyunu').first);
     await tester.tap(find.text('Test GOG Oyunu').first);
     await tester.pumpAndSettle();
 
     expect(find.text('GOG kullanıcı puanı'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Test yorum metni'), 300, scrollable: find.byType(Scrollable).first);
+    await _scrollTo(tester, find.text('Test yorum metni'));
     expect(find.text('Test başlık'), findsOneWidget);
   });
 
