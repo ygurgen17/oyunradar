@@ -121,7 +121,7 @@ class _ScoreRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          SizedBox(width: 64, child: Center(child: leading)),
+          SizedBox(width: 84, child: Center(child: leading)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
